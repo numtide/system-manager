@@ -15,6 +15,7 @@ jobs:
       matrix:
         branch:
           - main
+          - release-26.11
           - release-26.05
     steps:
       - name: "Generate a token for the system-manager-flake-updater App"
