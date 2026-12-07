@@ -24,13 +24,13 @@ We will assume you're using a non-NixOS distribution (such as Ubuntu or Debian) 
 System Manager has an "init" subcommand that can build a set of starting files for you. By default, it places the files in `~/.config/system-manager`. You can run this init subcommand by typing:
 
 ```
-nix run 'github:numtide/system-manager' -- init
+nix run 'github:numtide/system-manager/release-26.11' -- init
 ```
 
 If you see an error regarding experimental nix features, instead type the following:
 
 ```
-nix run 'github:numtide/system-manager' --extra-experimental-features 'nix-command flakes' -- init
+nix run 'github:numtide/system-manager/release-26.11' --extra-experimental-features 'nix-command flakes' -- init
 ```
 
 > [!Tip]
@@ -38,7 +38,7 @@ nix run 'github:numtide/system-manager' --extra-experimental-features 'nix-comma
 
 > [!Note]
 > You can optionally run the above under `sudo`, which will place the files under `/root/.config/system-manager`. You might need to pass the path, depending on how you installed Nix:
-> `sudo env PATH="$PATH" nix run 'github:numtide/system-manager' -- init`
+> `sudo env PATH="$PATH" nix run 'github:numtide/system-manager/release-26.11' -- init`
 
 You will now have two files under `~/.config/system-manager` (or `/root/.config/system-manager` if you ran the above under sudo):
 
@@ -64,9 +64,9 @@ Make sure both inputs refer to the same release, otherwise evaluation fails with
 
   inputs = {
     # Specify the source of System Manager and Nixpkgs.
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     system-manager = {
-      url = "github:numtide/system-manager";
+      url = "github:numtide/system-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -124,13 +124,13 @@ Create a file in the same folder called `cli_tools.nix` and add the following in
 This specifies a configuration that includes `btop` and `bat` to be installed on the system. To do so, execute System Manager using the nix command (assuming you have experimental features nix-command and flakes turned on):
 
 ```
-nix run 'github:numtide/system-manager' -- switch --sudo
+nix run 'github:numtide/system-manager/release-26.11' -- switch --sudo
 ```
 
 Also, note that you might need to enable `nix-commands` and `flakes` if you don't already have them set in `/etc/nix/nix.conf`:
 
 ```
-nix --extra-experimental-features 'nix-command flakes' run 'github:numtide/system-manager' -- switch --sudo
+nix --extra-experimental-features 'nix-command flakes' run 'github:numtide/system-manager/release-26.11' -- switch --sudo
 ```
 
 > [!Note]
@@ -180,9 +180,9 @@ It's possible that you had a `nix.conf` file in `/etc/nix` that had experimental
 
   inputs = {
     # Specify the source of System Manager and Nixpkgs.
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     system-manager = {
-      url = "github:numtide/system-manager";
+      url = "github:numtide/system-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -243,6 +243,7 @@ We follow the same branching model as Home Manager:
 | System Manager branch | Nixpkgs                       |
 | --------------------- | ----------------------------- |
 | `main`                | `nixos-unstable`              |
+| `release-26.11`       | `nixos-26.11`                 |
 | `release-26.05`       | `nixos-26.05`                 |
 
 We support the current stable release and unstable.
@@ -252,9 +253,9 @@ To use System Manager with a stable Nixpkgs:
 
 ```nix
 inputs = {
-  nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+  nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
   system-manager = {
-    url = "github:numtide/system-manager/release-26.05";
+    url = "github:numtide/system-manager/release-26.11";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 };

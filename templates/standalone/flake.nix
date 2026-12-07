@@ -8,8 +8,8 @@
 
   inputs = {
     # Specify the source of System Manager and Nixpkgs.
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    system-manager.url = "github:numtide/system-manager";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
+    system-manager.url = "github:numtide/system-manager/release-26.11";
   };
 
   outputs =
