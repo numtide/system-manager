@@ -243,18 +243,20 @@ We follow the same branching model as Home Manager:
 | System Manager branch | Nixpkgs                       |
 | --------------------- | ----------------------------- |
 | `main`                | `nixos-unstable`              |
+| `release-26.11`       | `nixos-26.11`                 |
 | `release-26.05`       | `nixos-26.05`                 |
 
-We support the current stable release and unstable.
-When the inputs do not match, evaluation fails early with a message telling you which branch to use, rather than with an error deep inside module evaluation.
+Use `main` with unstable or `release-26.11` with the current stable release.
+`release-26.05` remains available and still receives weekly lockfile update proposals.
+When the inputs do not match, evaluation fails early and shows how to select matching inputs.
 
 To use System Manager with a stable Nixpkgs:
 
 ```nix
 inputs = {
-  nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+  nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
   system-manager = {
-    url = "github:numtide/system-manager/release-26.05";
+    url = "github:numtide/system-manager/release-26.11";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 };

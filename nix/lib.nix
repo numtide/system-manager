@@ -6,7 +6,7 @@
 }:
 let
   # The nixpkgs releases this branch of system-manager is developed against.
-  supportedReleases = [ "26.11" ];
+  supportedReleases = [ "27.05" ];
 
   checkNixpkgsRelease =
     allowUnsupportedNixpkgs: value:
@@ -16,15 +16,15 @@ let
       throw ''
         This version of system-manager is meant to be used with nixpkgs ${lib.concatStringsSep " or " supportedReleases}, but you are using nixpkgs ${lib.trivial.release}.
 
-        system-manager follows the same branching model as home-manager:
-          - the main branch tracks nixos-unstable
-          - the release-XX.YY branches track the matching nixpkgs stable release
+        To use System Manager main, set your nixpkgs input to nixos-unstable
+        and refresh its lock with `nix flake update nixpkgs`.
 
-        Either point system-manager at the release-${lib.trivial.release} branch:
+        To stay on stable Nixpkgs, use a matching pair from the README
+        compatibility table. For example, for 26.11:
 
-          inputs.system-manager.url = "github:numtide/system-manager/release-${lib.trivial.release}";
-
-        or make your nixpkgs input follow nixos-${lib.head supportedReleases}.
+          inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+          inputs.system-manager.url = "github:numtide/system-manager/release-26.11";
+          inputs.system-manager.inputs.nixpkgs.follows = "nixpkgs";
 
         Set `allowUnsupportedNixpkgs = true;` in `makeSystemConfig` to bypass this check.
       '';
