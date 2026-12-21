@@ -1,12 +1,12 @@
 {
   "debian-13": {
     "aarch64-linux": {
-      "sha256": "1c2pq8jm02mapli4xqnjbcm9nn62nhww2kfh6qnfy17kdmhqwxi5",
-      "url": "https://cloud.debian.org/images/cloud/trixie/20261209-2687/debian-13-genericcloud-arm64-20261209-2687.tar.xz"
+      "sha256": "1wm05vzxky8fsansxz06rfadfp4bdahwmqkj9qalzp6f77ry1s3j",
+      "url": "https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-arm64-20261217-2695.tar.xz"
     },
     "x86_64-linux": {
-      "sha256": "045sv5r77wk58xx95892n1d6g7rhgz4vqnqm5m6v40xbviag1h9r",
-      "url": "https://cloud.debian.org/images/cloud/trixie/20261209-2687/debian-13-genericcloud-amd64-20261209-2687.tar.xz"
+      "sha256": "04x83r8y7kcy7vqv48k2g444rp401f1pqq95bx77k3wcd9yr0ba0",
+      "url": "https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.tar.xz"
     }
   },
   "ubuntu-22_04": {
