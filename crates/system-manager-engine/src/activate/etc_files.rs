@@ -125,19 +125,28 @@ pub fn activate(
     entries.append(&mut non_static_entries);
     // Create dirs and link/copy entries
     new_state = create_etc_files(entries, new_state.clone(), &old_state, &etc_dir)?;
-    // Delete unecessary files
-    let files_to_delete: HashSet<PathBuf> = old_state
+    Ok(remove_stale_entries(&old_state, new_state))
+}
+
+/// Delete the entries the old generation managed and the new one does not, and put back
+/// the original of each one that replaced an existing file.
+///
+/// Rolling back runs the older generation's activation, so this is also what undoes a
+/// newer generation's backed-up files on rollback.
+fn remove_stale_entries(old_state: &EtcFilesState, new_state: EtcFilesState) -> EtcFilesState {
+    let stale: HashSet<PathBuf> = old_state
         .files
-        .difference(&new_state.files)
-        .map(|f| f.to_owned())
+        .union(&old_state.backed_up_files)
+        .filter(|path| !new_state.contains(path))
+        .cloned()
         .collect();
-    new_state = delete_paths(&files_to_delete, new_state);
-    Ok(new_state)
+    delete_paths(&stale, &old_state.backed_up_files, new_state)
 }
 
 pub fn deactivate(old_state: EtcFilesState) -> EtcActivationResult {
     let files = old_state.files.clone();
-    let mut final_state = delete_paths(&files, old_state);
+    let backed_up_files = old_state.backed_up_files.clone();
+    let mut final_state = delete_paths(&files, &backed_up_files, old_state);
     for file_to_restore in &final_state.backed_up_files.clone() {
         let _ = restore_backup(file_to_restore)
             .map(|_| final_state.backed_up_files.remove(&file_to_restore.clone()));
@@ -181,7 +190,13 @@ fn restore_backup(path: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn delete_paths(paths: &HashSet<PathBuf>, mut state: EtcFilesState) -> EtcFilesState {
+/// `backed_up_files` names the paths whose original lives in a backup: the state the
+/// paths come from, which on activation is the old generation's, not `state`.
+fn delete_paths(
+    paths: &HashSet<PathBuf>,
+    backed_up_files: &HashSet<PathBuf>,
+    mut state: EtcFilesState,
+) -> EtcFilesState {
     for path in paths {
         if path.exists() {
             if path.is_symlink() {
@@ -195,8 +210,16 @@ fn delete_paths(paths: &HashSet<PathBuf>, mut state: EtcFilesState) -> EtcFilesS
                 );
             }
         }
-        if state.backed_up_files.contains(path) {
-            let _ = restore_backup(path).map(|_| state.backed_up_files.remove(path));
+        if backed_up_files.contains(path) {
+            // A failed restore stays in the state, so the next activation or
+            // deactivation tries it again instead of forgetting the backup.
+            match restore_backup(path) {
+                Ok(()) => state.backed_up_files.remove(path),
+                Err(e) => {
+                    log::warn!("Can't restore the backup of {}: {e}", path.display());
+                    state.backed_up_files.insert(path.to_owned())
+                }
+            };
         }
     }
     state
@@ -518,4 +541,126 @@ fn copy_file(
         new_state.files.insert(target.clone());
     }
     Ok(new_state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // An /etc file a generation replaced with replaceExisting, as backup_existing_file
+    // leaves it: the managed copy at `path`, the original beside it.
+    fn replaced_file(dir: &Path, name: &str) -> PathBuf {
+        let path = dir.join(name);
+        fs::write(&path, "managed\n").unwrap();
+        fs::write(backup_path_for(&path), "original\n").unwrap();
+        path
+    }
+
+    fn state(files: &[&PathBuf], backed_up_files: &[&PathBuf]) -> EtcFilesState {
+        EtcFilesState {
+            files: files.iter().map(|p| p.to_path_buf()).collect(),
+            backed_up_files: backed_up_files.iter().map(|p| p.to_path_buf()).collect(),
+        }
+    }
+
+    // A switch or rollback to a generation without a replaced file restores the original.
+    #[test]
+    fn removed_backed_up_file_is_restored() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = replaced_file(dir.path(), "daemon.json");
+
+        let result = remove_stale_entries(&state(&[], &[&path]), EtcFilesState::default());
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "original\n");
+        assert!(!backup_path_for(&path).exists());
+        assert_eq!(result, EtcFilesState::default());
+    }
+
+    #[test]
+    fn removed_backed_up_symlink_is_restored() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("existing.timer");
+        unixfs::symlink("/nix/store/managed.timer", &path).unwrap();
+        unixfs::symlink("/lib/systemd/system/original.timer", backup_path_for(&path)).unwrap();
+
+        let result = remove_stale_entries(&state(&[], &[&path]), EtcFilesState::default());
+
+        assert_eq!(
+            fs::read_link(&path).unwrap(),
+            PathBuf::from("/lib/systemd/system/original.timer")
+        );
+        assert!(!backup_path_for(&path).is_symlink());
+        assert_eq!(result, EtcFilesState::default());
+    }
+
+    // With the backup gone there is nothing to put back: the managed file still goes.
+    #[test]
+    fn removed_backed_up_file_without_backup_is_deleted() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("nix.conf");
+        fs::write(&path, "managed\n").unwrap();
+
+        let result = remove_stale_entries(&state(&[], &[&path]), EtcFilesState::default());
+
+        assert!(!path.exists());
+        assert_eq!(result, EtcFilesState::default());
+    }
+
+    #[test]
+    fn kept_backed_up_file_keeps_its_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = replaced_file(dir.path(), "sudoers");
+        let new_state = state(&[], &[&path]);
+
+        let result = remove_stale_entries(&state(&[], &[&path]), new_state.clone());
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "managed\n");
+        assert_eq!(fs::read_to_string(backup_path_for(&path)).unwrap(), "original\n");
+        assert_eq!(result, new_state);
+    }
+
+    // The backup stays recorded, so a later activation or deactivation can still restore it.
+    #[test]
+    fn failed_restore_keeps_the_backup_recorded() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("blocked");
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("inside"), "").unwrap();
+        fs::write(backup_path_for(&path), "original\n").unwrap();
+
+        let result = remove_stale_entries(&state(&[], &[&path]), EtcFilesState::default());
+
+        assert_eq!(fs::read_to_string(backup_path_for(&path)).unwrap(), "original\n");
+        assert_eq!(result, state(&[], &[&path]));
+    }
+
+    #[test]
+    fn removed_plain_file_is_deleted_without_restore() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("plain.conf");
+        fs::write(&path, "managed\n").unwrap();
+        // Not a backup of ours: the old state lists the path as a plain managed file.
+        fs::write(backup_path_for(&path), "someone else's\n").unwrap();
+
+        let result = remove_stale_entries(&state(&[&path], &[]), EtcFilesState::default());
+
+        assert!(!path.exists());
+        assert_eq!(fs::read_to_string(backup_path_for(&path)).unwrap(), "someone else's\n");
+        assert_eq!(result, EtcFilesState::default());
+    }
+
+    #[test]
+    fn deactivate_restores_backed_up_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let replaced = replaced_file(dir.path(), "daemon.json");
+        let plain = dir.path().join("plain.conf");
+        fs::write(&plain, "managed\n").unwrap();
+
+        let result = deactivate(state(&[&plain], &[&replaced])).unwrap();
+
+        assert_eq!(fs::read_to_string(&replaced).unwrap(), "original\n");
+        assert!(!backup_path_for(&replaced).exists());
+        assert!(!plain.exists());
+        assert_eq!(result, EtcFilesState::default());
+    }
 }
