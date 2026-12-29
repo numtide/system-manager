@@ -1,7 +1,7 @@
 {
-  "nixVersion": "2.35.1",
+  "nixVersion": "2.35.4",
   "nix-installer": {
-    "x86_64-linux": "11acxgxj35sl1ndqdcxgkwdi4c649zb7xzyrwdvcpb1032ws0j9v",
-    "aarch64-linux": "0jg6w3h8jv0qp6zhhsbysk8lc3ybajry9z592sdz3ms465sjyvky"
+    "x86_64-linux": "0xyf5nhd2lz1shfg9jbv927i3q6ywjrgi8vvvbsbr416zh095wv0",
+    "aarch64-linux": "0h93808frrcqxv17gqvnkghphzf8rams46gqwssjr4g06fah60jg"
   }
 }

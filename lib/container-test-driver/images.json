@@ -1,32 +1,42 @@
 {
   "debian-13": {
     "aarch64-linux": {
-      "sha256": "02jhbgc97kapbdnk8ny6ql12g9xvi34jpirp5kxzgcz1b5wabwg4",
-      "url": "https://cloud.debian.org/images/cloud/trixie/20260413-2447/debian-13-genericcloud-arm64-20260413-2447.tar.xz"
+      "sha256": "1wm05vzxky8fsansxz06rfadfp4bdahwmqkj9qalzp6f77ry1s3j",
+      "url": "https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-arm64-20261217-2695.tar.xz"
     },
     "x86_64-linux": {
-      "sha256": "049a06pb4bqpmy6qp3jgzblrwim9i492153mcglm53jngh48r5p5",
-      "url": "https://cloud.debian.org/images/cloud/trixie/20260413-2447/debian-13-genericcloud-amd64-20260413-2447.tar.xz"
+      "sha256": "04x83r8y7kcy7vqv48k2g444rp401f1pqq95bx77k3wcd9yr0ba0",
+      "url": "https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.tar.xz"
     }
   },
   "ubuntu-22_04": {
     "aarch64-linux": {
-      "sha256": "0fg2jv8wi5cqlw0sl07xi3jmyyk1056pzybfqgpxs3nx7crhajlf",
-      "url": "https://cloud-images.ubuntu.com/releases/jammy/release-20260320/ubuntu-22.04-server-cloudimg-arm64-root.tar.xz"
+      "sha256": "0h9cklg6k8rr2wdqsihw1yhj8277s2cm8hgxa8v2j15qrx4c80mm",
+      "url": "https://cloud-images.ubuntu.com/releases/jammy/release-20261213/ubuntu-22.04-server-cloudimg-arm64-root.tar.xz"
     },
     "x86_64-linux": {
-      "sha256": "1dafwd805bh4c243g7p16jixb52amh09p23ibx1lyj4k50d5yrad",
-      "url": "https://cloud-images.ubuntu.com/releases/jammy/release-20260320/ubuntu-22.04-server-cloudimg-amd64-root.tar.xz"
+      "sha256": "018vqhwb2ah827fkfppkqbr72gb34dxy6rw6jivnjbzq83pr8ifv",
+      "url": "https://cloud-images.ubuntu.com/releases/jammy/release-20261213/ubuntu-22.04-server-cloudimg-amd64-root.tar.xz"
     }
   },
   "ubuntu-24_04": {
     "aarch64-linux": {
-      "sha256": "07vjiwx0smm6hyahi8w9y54zyxbpczfaqh75ihvi4msmmhbwb0m6",
-      "url": "https://cloud-images.ubuntu.com/releases/noble/release-20260321/ubuntu-24.04-server-cloudimg-arm64-root.tar.xz"
+      "sha256": "0q3c8mdd10v2z1fr4jdz87i535y61vfk8p1ywaymq15bvap7b311",
+      "url": "https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-arm64-root.tar.xz"
     },
     "x86_64-linux": {
-      "sha256": "0xyp9pin8m6ys0gxk6spq83dgdfl3malbvps7v78hrp7sjg3rp0k",
-      "url": "https://cloud-images.ubuntu.com/releases/noble/release-20260321/ubuntu-24.04-server-cloudimg-amd64-root.tar.xz"
+      "sha256": "1xwv9jdsxwn75hcm6jga02zipsg7rng7k70qrscbw359snna9i9x",
+      "url": "https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64-root.tar.xz"
+    }
+  },
+  "ubuntu-26_04": {
+    "aarch64-linux": {
+      "sha256": "0dfkwgrwa3mrg3danqx50x7qhiln3mgdpzcjmr8qnkkh99v1wmxs",
+      "url": "https://cloud-images.ubuntu.com/releases/resolute/release-20261212/ubuntu-26.04-server-cloudimg-arm64-root.tar.xz"
+    },
+    "x86_64-linux": {
+      "sha256": "0qzdf9rbg7xm9vpw5343l1idia5a5rsqa4fgk1jq078sz9ml3wrq",
+      "url": "https://cloud-images.ubuntu.com/releases/resolute/release-20261212/ubuntu-26.04-server-cloudimg-amd64-root.tar.xz"
     }
   }
 }
