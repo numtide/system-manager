@@ -101,11 +101,7 @@ let
                     else
                       shell;
                 };
-              # Pass the wrapped system-manager binary down
-              # TODO: Use nixpkgs version by default.
-              system-manager = pkgs.callPackage ./packages/wrapper.nix {
-                system-manager-unwrapped = pkgs.callPackage ../package.nix { };
-              };
+              inherit system-manager;
               userborn = userborn.packages.${config.nixpkgs.hostPlatform}.default;
             };
           };
@@ -152,6 +148,7 @@ let
 
         # Build system-manager package for use in toplevel
         system-manager = pkgs.callPackage ./packages/wrapper.nix {
+          nix = config.nix.package;
           system-manager-unwrapped = pkgs.callPackage ../package.nix { };
         };
 

@@ -12,6 +12,21 @@
 forEachImage "sudo" {
   modules = [
     ../../examples/example.nix
+    (
+      { pkgs, ... }:
+      {
+        nix.package = pkgs.symlinkJoin {
+          name = "nix-env-with-log-marker";
+          paths = [ pkgs.nix ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            rm "$out/bin/nix-env"
+            makeWrapper ${pkgs.nix}/bin/nix-env "$out/bin/nix-env" \
+              --run 'echo "Running wrapped nix-env" >&2'
+          '';
+        };
+      }
+    )
   ];
   extraPathsToRegister = [
     system-manager.packages.x86_64-linux.default
@@ -41,8 +56,12 @@ forEachImage "sudo" {
 
       # Test 2: Register and activate with --sudo should succeed
       # First register the profile (creates the symlink)
-      vm.succeed("su - testuser -c '${system-manager-cli}/bin/system-manager register --sudo --store-path ${toplevel} 2>&1' | tee /tmp/sudo-register.log")
-      vm.succeed("! grep -F 'ERROR' /tmp/sudo-register.log")
+      registration_output = vm.succeed("su - testuser -c '${system-manager-cli}/bin/system-manager register --sudo --store-path ${toplevel} 2>&1'")
+      assert "ERROR" not in registration_output
+      assert "Running wrapped nix-env" in registration_output # Check that nix wrapper is applied correctly
+
+      registration_output = vm.succeed("${toplevel}/bin/register-profile 2>&1")
+      assert "Running wrapped nix-env" in registration_output
 
       # Then activate
       vm.succeed("su - testuser -c '${system-manager-cli}/bin/system-manager activate --sudo --store-path ${toplevel} 2>&1' | tee /tmp/sudo-activate.log")
