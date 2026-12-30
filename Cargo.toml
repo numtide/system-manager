@@ -23,7 +23,7 @@ log = "0.4.17"
 nix = { version = "0.32.0", features = ["hostname", "user"] }
 regex = "1.11.1"
 rust-ini = { version = "0.21.3", features = ["inline-comment"] }
-rpassword = "7.3.1"
+rpassword = "8.0.0"
 serde = { version = "1.0.152", features = ["derive"] }
 serde_json = "1.0.91"
 tempfile = "3"
