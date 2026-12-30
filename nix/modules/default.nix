@@ -48,8 +48,6 @@
           type = lib.types.pkgs;
           description = "The pkgs module argument.";
           default = pkgs;
-          readOnly = true;
-          internal = true;
         };
       };
 

@@ -51,38 +51,68 @@ let
         allowUnsupportedNixpkgs ? false,
       }:
       let
+        moduleSpecialArgs = {
+          nixosModulesPath = "${nixos}/modules";
+        }
+        // specialArgs
+        // extraSpecialArgs;
+
         # Module that sets additional module arguments
         extraArgsModule =
           {
             lib,
             config,
+            options,
             pkgs,
             ...
           }:
+          let
+            cfg = config.nixpkgs;
+            # Use provided nixpkgs.pkgs if high enough priority
+            hasConfiguredPkgs = options.nixpkgs.pkgs.highestPrio < (lib.mkOptionDefault null).priority;
+            packageOverlays = overlays ++ cfg.overlays;
+          in
           {
             _file = "${self.printAttrPos (builtins.unsafeGetAttrPos "a" { a = null; })}: inline module";
+            assertions = [
+              {
+                assertion = hasConfiguredPkgs -> cfg.config == { };
+                message = ''
+                  Your system configures nixpkgs with an externally created instance.
+                  `nixpkgs.config` options should be passed when creating the instance instead.
+
+                  Current value:
+                  ${lib.generators.toPretty { multiline = true; } cfg.config}
+
+                  Defined in:
+                  ${lib.concatMapStringsSep "\n" (file: "  - ${file}") options.nixpkgs.config.files}
+                '';
+              }
+            ];
             _module.args = {
               pkgs =
-                let
-                  cfg = config.nixpkgs;
-                  systemArgs =
-                    if cfg.buildPlatform != cfg.hostPlatform then
-                      {
-                        localSystem = cfg.buildPlatform;
-                        crossSystem = cfg.hostPlatform;
-                      }
-                    else
-                      {
-                        system = cfg.hostPlatform;
-                      };
-                in
-                import nixpkgs (
-                  {
-                    overlays = overlays ++ cfg.overlays;
-                    inherit (config.nixpkgs) config;
-                  }
-                  // systemArgs
-                );
+                if hasConfiguredPkgs then
+                  cfg.pkgs.appendOverlays packageOverlays
+                else
+                  let
+                    systemArgs =
+                      if cfg.buildPlatform != cfg.hostPlatform then
+                        {
+                          localSystem = cfg.buildPlatform;
+                          crossSystem = cfg.hostPlatform;
+                        }
+                      else
+                        {
+                          system = cfg.hostPlatform;
+                        };
+                  in
+                  import nixpkgs (
+                    {
+                      inherit (cfg) config;
+                      overlays = packageOverlays;
+                    }
+                    // systemArgs
+                  );
               utils =
                 let
                   nixosUtils = import "${nixos}/lib/utils.nix" {
@@ -102,16 +132,12 @@ let
                       shell;
                 };
               inherit system-manager;
-              userborn = userborn.packages.${config.nixpkgs.hostPlatform}.default;
+              userborn = userborn.packages.${pkgs.stdenv.hostPlatform.system}.default;
             };
           };
 
         eval = lib.evalModules {
-          specialArgs = {
-            nixosModulesPath = "${nixos}/modules";
-          }
-          // specialArgs
-          // extraSpecialArgs;
+          specialArgs = moduleSpecialArgs;
           modules = [
             extraArgsModule
             ./modules
@@ -135,8 +161,17 @@ let
                   }
                 ];
                 warnings =
+                  let
+                    pkgsSpecialArg = if extraSpecialArgs ? pkgs then "extraSpecialArgs.pkgs" else "specialArgs.pkgs";
+                  in
                   lib.optional (extraSpecialArgs != { })
-                    "extraSpecialArgs is deprecated and will be removed in the next release, please use specialArgs instead";
+                    "extraSpecialArgs is deprecated and will be removed in the next release, please use specialArgs instead"
+                  ++ lib.optional (moduleSpecialArgs ? pkgs) ''
+                    You have set ${pkgsSpecialArg}, which means that options like nixpkgs.config
+                    and nixpkgs.overlays will be ignored. If you wish to reuse an already created
+                    pkgs, which you know is configured correctly for this System Manager configuration,
+                    please set `{ nixpkgs.pkgs = <your pkgs>; }`.
+                  '';
               };
             }
           ]
@@ -144,7 +179,7 @@ let
         };
 
         inherit (eval) config options;
-        inherit (config.nixpkgs) pkgs;
+        pkgs = moduleSpecialArgs.pkgs or eval._module.args.pkgs;
 
         # Build system-manager package for use in toplevel
         system-manager = pkgs.callPackage ./packages/wrapper.nix {
