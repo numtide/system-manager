@@ -103,7 +103,7 @@ let
                         }
                       else
                         {
-                          system = cfg.hostPlatform;
+                          localSystem = cfg.hostPlatform;
                         };
                   in
                   import nixpkgs (

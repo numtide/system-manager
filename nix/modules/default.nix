@@ -22,14 +22,23 @@
     {
       nixpkgs = {
         buildPlatform = lib.mkOption {
-          type = types.str;
+          type = with types; either str attrs;
           example = "x86_64-linux";
           default = config.nixpkgs.hostPlatform;
+          apply =
+            inputBuildPlatform:
+            let
+              elaborated = lib.systems.elaborate inputBuildPlatform;
+              inherit (config.nixpkgs) hostPlatform;
+            in
+            if lib.systems.equals elaborated hostPlatform then hostPlatform else elaborated;
+          description = "The platform on which packages are built.";
         };
 
         hostPlatform = lib.mkOption {
           type = with types; either str attrs;
           example = "x86_64-linux";
+          apply = lib.systems.elaborate;
           description = "The platform for which to build the system configuration.";
         };
 
