@@ -18,7 +18,7 @@ The platform for which packages are built. This option must be set in every conf
 
 ### nixpkgs.buildPlatform
 
-**Type:** `string`
+**Type:** `string` or `attrset`
 
 **Default:** Value of `nixpkgs.hostPlatform`
 
